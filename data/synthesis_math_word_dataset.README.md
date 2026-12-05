@@ -33,7 +33,7 @@
 
 ## 复现与校验摘要
 
-- 在仓库运行 `Experiments/task_a_math_word/experiment_task_a_word.ipynb`（默认 `RUN_STAGE="offline"`、`SELECTED="word_int3_carry"`、`GENERATE_FINAL=False`），无需 GPU 即可复核两轮共 1,065 条真实校准记录。若需重验正式生成，设 `GENERATE_FINAL=True`（存在字节不一致文件时会拒绝覆盖）。
+- 在仓库运行 `Experiments/final_math_problem_data/experiment_task_a_word.ipynb`（默认 `RUN_STAGE="offline"`、`SELECTED="word_int3_carry"`、`GENERATE_FINAL=False`），无需 GPU 即可复核两轮共 1,065 条真实校准记录。若需重验正式生成，设 `GENERATE_FINAL=True`（存在字节不一致文件时会拒绝覆盖）。
 - 全部 3,000 题已通过独立英文解析求解器复算、`datasets` 回读、二次确定性重建、唯一性检查、`W` 配平检查，且与全部 1,065 条历史校准题及 few-shot 示例零重叠。
 - 数据文件 SHA256：`daca8723447c4206bd23823ee22813bc548d7ba04af72358aeeb41f09151be6d`。
 - 校准指标（`word_int3_carry`，n=30/深度）：`DA(1)=100%`、`DA(2)=63.3%`、`DA(3)=16.7%`、`DA(20)=0%`、`CoT(20)=66.7%`（命中 `[0.40, 0.75]` 硬目标）、`gap(20)−gap(1)=+0.67`、CA 趋势 `CoT p=3.04e-9`。正式 3,000 题尚未执行全矩阵模型推理，校准集准确率不能代替正式矩阵测量结果。

@@ -179,6 +179,27 @@ vLLM 0.33.0 的本次 Colab 运行中该字段为空，但模型本身已经加�
 - 多进程开关可能影响全局随机状态；题目和统计使用局部 `random.Random`，本轮 200 题已重建一致。
   不把一次同时修改多个选项后的成功归因于其中某个选项。
 
+### 3.5 FinalExperiment / HPCC 2080 Ti（2026-12-03 用户指定，尚未实测）
+
+- 本轮入口 `FinalExperiment/run_matrix.py`，用户明确要求独立 py 文件，作为 notebook 约定的例外。
+- 本地 Qwen3-4B，FP16、显存利用率 **0.92**、上下文 8192、max_num_seqs=8、batch_size=8、
+  enforce_eager=True；请求按批提交给 `llm.generate`，不是一次一条。沿用 T4 模板关闭 FlashInfer sampler /
+  V1 multiprocessing。不是已验证的 HPCC 配置。
+- temperature=0.6、top_p=0.95，不传 top_k。DA 首轮与补答均 512 token；CoT 首轮
+  128/512/6144 token（unlimited 的有限上限）；所有条件 enable_thinking=False。
+- 本轮取消历史 DA `#### ` 强制预填，避免与 C2/C5 等格式约束冲突；仅提示词区分 DA/CoT。
+  system 要求推理结束后输出独占一行 `<ANSWER>`，其后只放答案块；DA 首轮与 CoT 补答由运行器
+  在 prompt 末尾预填该行，强制直接作答；CoT 首轮不预填。`<ANSWER>` 与模型自写的 `</ANSWER>`
+  整行删除后再判分，不参与任何约束。约束文本已改为串行单答案口径。
+- 补答**仅由首轮 `finish_reason == length` 触发**，DA 不补答；模型自然结束时不补答。
+  补答在同一 assistant 消息内直接续写，不关闭本轮、不重开、不预填 `####`。
+  完整原文零分隔符拼接；两组判分：`joint`（推理+答案）与 `answer`（只判答案段）。
+- 仅串行题，`d=1..20` 每深度固定 seed 抽 40 题（共 800），k=1..9（C1..C9）× 四条件
+  （DA / CoT-128 / CoT-512 / CoT-unlimited）= 28800 个矩阵响应。保存全部输入输出及本地模型文件哈希。
+- C10（空行分隔）已移除；C2 指令改为带示例 `PERSON=[Ivy]`；C1 判分放宽为「答案段内存在一行
+  `####` 即可」，不再要求它是最后一行。
+  尚未运行真实全矩阵，说明见 `FinalExperiment/README.md` 和 record.md。
+
 ## 4. DA / CoT：只由 system prompt 决定
 
 **最终实验没有 thinking 开关。** 档位 B 本身就不是 thinking 模型，条件只有两个，全部靠提示词区分。
@@ -313,5 +334,4 @@ vLLM 0.33.0 的本次 Colab 运行中该字段为空，但模型本身已经加�
   - 三道门槛（第 4.2 节）：非空转、DA 单条 ≥ 0.95、CoT 比 DA 低 ≥ 0.15。
   - 主力是查表型：`START` / `OPS` / `FIRST` / `LAST` / `NEG` / `MAXDELTA`。
 - **合并复核**：新任务 × 10 约束 × 2 模式 × 100 题 = 2000 条，不可假设轨道 2 的结论直接迁移。
-
 

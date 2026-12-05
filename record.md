@@ -8,6 +8,56 @@ vLLM是目前最流行且最泛用的大模型推理框架，能够显著提高�
 
 # experiment_math 小实验：2048 token 旧跑结论（2026-10-31）
 
+## 2026-12-03 FinalExperiment 实验脚本协议（未运行 GPU）
+
+- 按用户明确要求新增独立 Python 入口 `FinalExperiment/run_matrix.py` 与 v2 判分器副本，
+  不运行完整实验；CPU 测试使用人工响应，不作为真实模型结果。
+- 全部串行题 d=1..20；用户要求每深度只跑 40 题，按固定 seed 抽样，共 800 题；
+  k=1..9 固定 C1..Ck；条件砍为 DA / CoT-128 / CoT-512 / CoT-unlimited，共 28800 响应
+  （用户 2026-12-03 要求去掉 CoT-256 与 CoT-1024；2026-12-04 移除 C10，k 轴缩到 1..9）。
+  抽样 qid 写入 manifest，换 seed 即换题。
+- 用户指定 HPCC 2080 Ti 22GB：FP16 / gpu_memory_utilization=0.92 / context=8192 /
+  max_num_seqs=8 / batch_size=8 / enforce_eager=True，尚未在 HPCC 验证。
+  采样 temperature=0.6、top_p=0.95，top_k 不传。
+- DA 与补答各 512 token；CoT 首轮上限 128/512/6144，enable_thinking=False。
+  上限限制首轮整个输出，包括已有答案与格式，不保证恰为纯思考 token 数；unlimited 有限为 6144。
+- 问题：DA 强制预填 #### 会使 C2/C5 等结构规则与 C1 冲突。
+  原因：答案行已占首行，又要求最后一行且标记唯一，无法在前面生成其他声明。
+  解决：用户同意取消强制预填，仅提示词禁止额外推理；保留 DA 形态诊断。
+- 问题：补答经常输出空文本（冒烟 6 条中 5 条）。
+  原因：触发条件误用「首轮 C1 失败」。首轮已自然结束（stop）时模型认为回答完成，
+  再续写必然立即输出 EOS；只有真截断（length）才存在「话没说完」的续写状态。
+  解决：触发条件改为 `finish_reason == length`，DA 不补答。冒烟复测 14 条补答全部有内容。
+- 问题：`####` 行罗列全部中间值，与 C1 本意不符。
+  原因：C1 原文含多人表述（each person / separated by commas），且缺少「只输出最终结果」。
+  解决：C1 等约束改为串行单答案口径，明确禁止列中间值；冒烟后 `####` 后为单个终值。
+- 新增 `<ANSWER>` 协议：system 要求推理结束后独占一行输出 `<ANSWER>`，其后只放答案块；
+  DA 首轮与 CoT 补答由运行器预填该行强制作答，CoT 首轮不预填。
+  `<ANSWER>` 与模型自写的 `</ANSWER>` 整行删除后判分，不新增空行、不影响 C10。
+- 判分分两组：`joint`（推理+答案，删标记行后整段）与 `answer`（只判 `<ANSWER>` 之后）。
+  C3/C4/C7/C8 按原文「throughout your entire response」在两组的整段上判，其余按答案段。
+- 冒烟（本机 5070 Ti 12GB，48 响应，d∈{1,20}×2 题×k∈{1,10}×6 条件）：
+  DA 预填 8/8、CoT 首轮不预填 8/8、补答预填 11/11、补答空输出 0、覆盖 48/48；
+  k=1 时 24 条 C1 全部通过且 `####` 后为单值。两组逐条约束有 14 条差异
+  （主要是 C4），但「全部通过」的合取恰好相同，样本太小不足以比较两组。
+- 保存逐调用 messages、渲染 prompt、token IDs/用量、原始输出、finish/stop reason，支持断点续跑。
+  模型按本地文件 SHA256 固定，不伪称远端 commit。离线重新读取 JSONL 统计 d×k 准确率、
+  全部约束/逐条约束通过率、补答与截断率，输出热力图、CSV 和覆盖数。
+- CPU 验证：7 项单元测试通过；包括生产判分器 AST 一致性、notebook 全部人工见证测试、
+  无 gold 提示构造、原文违规保留、每深度固定 seed 抽样可复现、两阶段批调度，
+  以及人工两阶段日志的离线图表生成。真实本地 tokenizer 验证续写无损；
+  800 题所选子集的 C1..C10 保守最大上下文需求仍低于 8192（2000 题全量时为 7367 token）。
+  未加载模型权重，未执行 CUDA 推理；不能据此宣称 GPU 后端已验证。
+- 用户指出 2080 Ti 有 22GB，max_num_seqs=1 过于保守。问题：原实现一次只提交一条 prompt，
+  单独调大 max_num_seqs 不会产生任何并发。解决：改为按 condition 分组批量提交
+  `llm.generate`，`--max-num-seqs` / `--batch-size` 默认 8，每条记录保存 batch_size，
+  每请求保留独立 seed；新增两阶段批调度 CPU 测试（现共 7 项通过）。
+  Qwen3-4B FP16 的 KV 约 147KB/token，0.92 显存下约 8 万 token，故 batch 8 最坏情况
+  （8×6844）仍可容纳，batch 16 会抢占。`enforce_eager` 默认仍为 True，可用
+  `--no-enforce-eager` 显式提速但需新输出目录。
+- 未实现：walltime 到点主动停止、末尾半行 JSON 的隔离恢复。sbatch 被强杀时可能需人工处理
+  `raw.jsonl` 末行；尚未加 `--deadline-seconds`。
+
 ## 设置
 
 - 数据：`synthesis_math_dataset.jsonl`，串行 `d × k`，`d=1..20`、`k=1..10`，每格 `i=1..5`，共 1000 题。

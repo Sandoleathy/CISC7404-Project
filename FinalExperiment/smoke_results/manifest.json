@@ -1,0 +1,87 @@
+{
+  "run_id": "1e8d6b54ababea8773c7ec0f36e5db0665d55aacf98722830f09991903eb554a",
+  "created_at": "2026-12-03T14:43:42.870942+00:00",
+  "config": {
+    "protocol": "serial-budget-v3-answer-marker",
+    "data_sha256": "daca8723447c4206bd23823ee22813bc548d7ba04af72358aeeb41f09151be6d",
+    "constraints_sha256": "c1ec05956e29e3d81faa044b93e3908ee62e407519b4be68fecab1f80fef1787",
+    "constraint_version": "math-word-output-v2",
+    "runner_sha256": "4ecb2ed2743e6e4cbd256e108d230bc3b96af993cdf38c1adb168b3a7b6f866e",
+    "checker_sha256": "84e69e0017e2207c134fdd53cbf564ab824dbc92a953d32a1fb6cfeb83004721",
+    "model_files_sha256": {
+      "config.json": "8ba006f74fecfaaeb392872a60f4a480e7ec9860153d2e1b769ec81f9a147f8a",
+      "generation_config.json": "2325da0f15bb848e018c5ae071b7943332e9f871d6b60e2ed22ca97d4cb993d2",
+      "model-00001-of-00003.safetensors": "328a91d3122359d5547f9d79521205bc0a46e1f79a792dfe650e99fc2d651223",
+      "model-00002-of-00003.safetensors": "6cd087b316306a68c562436b5492edbcf6e16c6dba3a1308279caa5a58e21ca5",
+      "model-00003-of-00003.safetensors": "e4bf436957184f4eeb86a80e9db394503f1f56446b2e6b7edeac5b81470f4ca1",
+      "model.safetensors.index.json": "6dc0981b8829fead746441f68f38f24c5ca4a3a66351f652c26c6df0efc43ab2",
+      "tokenizer.json": "aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4",
+      "tokenizer_config.json": "d5d09f07b48c3086c508b30d1c9114bd1189145b74e982a265350c923acd8101"
+    },
+    "model_version_label": "local-unverified",
+    "model_source": "local-content-hashes-not-a-verified-HF-commit",
+    "engine": {
+      "model": "/home/sandoleathy/桌面/Projects/CISC7404-Project/models/Qwen3-4B",
+      "dtype": "half",
+      "gpu_memory_utilization": 0.92,
+      "max_model_len": 8192,
+      "max_num_seqs": 4,
+      "enforce_eager": true,
+      "seed": 7404,
+      "generation_config": "vllm"
+    },
+    "versions": {
+      "vllm": "0.34.0",
+      "transformers": "5.21.0",
+      "torch": "2.14.0+cu132"
+    },
+    "python": "3.14.4",
+    "gpu": [
+      {
+        "name": "NVIDIA GeForce RTX 5070 Ti Laptop GPU",
+        "total_memory": 12344295424,
+        "capability": [
+          12,
+          0
+        ]
+      }
+    ],
+    "sampling": {
+      "temperature": 0.6,
+      "top_p": 0.95,
+      "top_k_defined_not_passed": 20
+    },
+    "answer_tokens": 512,
+    "unlimited_tokens": 6144,
+    "enable_thinking": false,
+    "forced_answer_prefix": null,
+    "boundary_separator": "",
+    "fallback": "once only when the first call ends with finish_reason length; DA never falls back",
+    "fallback_tokens": 512,
+    "budget_policy": "first-call total generated tokens, not a semantic reasoning-token counter",
+    "depths": [
+      1,
+      20
+    ],
+    "ks": [
+      1,
+      10
+    ],
+    "conditions": [
+      "DA",
+      "CoT-128",
+      "CoT-512",
+      "CoT-unlimited"
+    ],
+    "selected_qids": [
+      "2d70c572973afd6feb3ef9d2a33b027338b978147d26cab2343257ac0602c3ec",
+      "f4fa146170ac7355f59670eb74c9b6061e513583a40bcdaf4f162d9a7a98499b",
+      "4eb182a9655815e05658ab059d01a04a25f322695f847d5f1a40b607c2bee15a",
+      "e8fc378d71745b367e05ee657e987ce5e31c936b8667808056537955a967b47a"
+    ],
+    "seed": 7404,
+    "per_depth": 2,
+    "max_num_seqs": 4,
+    "batch_size": 4
+  }
+}
