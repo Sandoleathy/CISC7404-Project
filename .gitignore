@@ -5,3 +5,5 @@ models/
 .ipynb_checkpoints
 gsm8k_dataset
 ifeval
+# 大型原始推理输出只留在本地，不入库
+FinalExperiment/run*_results/raw.jsonl
